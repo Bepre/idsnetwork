@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IDSNETWORK — Sistem Deteksi Intrusi Jaringan</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- ── HEADER ──────────────────────────────────────────────── -->
+      <div class="header">
+        <div class="header-chip"><span class="header-chip-dot"></span>SISTEM AKTIF</div>
+        <h1>🔐 <em>IDSNETWORK</em></h1>
+        <p class="header-sub">Sistem Deteksi Intrusi Jaringan · Auto Model Selection · D3 Teknik Informatika USU</p>
+        <div class="model-badge">
+          <div class="model-badge-icon">🏆</div>
+          <div>
+            <div class="model-badge-label">Model Terpilih (Akurasi Terbaik)</div>
+            <div class="model-badge-name">{{ model_name }}</div>
+          </div>
+        </div>
+        <div class="header-pills">
+          <div class="pill">Akurasi <strong>{{ accuracy }}%</strong></div>
+          <div class="pill">Dataset <strong>NSL-KDD</strong></div>
+          <div class="pill">Kelas <strong>4 Jenis Serangan</strong></div>
+          <div class="pill">Split <strong>80/20</strong></div>
+        </div>
+      </div>
+
+      <!-- ── RESULT ───────────────────────────────────────────────── -->
+      {% if result %}
+      <div class="result {{ style }}">
+        <div class="result-emoji">{{ icon }}</div>
+        <div class="result-body">
+          <div class="result-tag">Hasil Klasifikasi · {{ model_name }}</div>
+          <div class="result-name">{{ result }}</div>
+          <div class="result-desc">{{ desc }}</div>
+        </div>
+        <div class="result-score">
+          <div class="score-num">{{ confidence }}%</div>
+          <div class="score-label">Confidence</div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- ── FORM ─────────────────────────────────────────────────── -->
+      <form action="/predict" method="POST" id="mainForm">
+        <div class="step-label"><span class="step-num">1</span>Pilih Tipe Jaringan / Serangan</div>
+        <div class="scenario-grid">
+          <div class="sc-card normal" onclick="loadPreset('normal', this)">
+            <span class="sc-emoji">✅</span>
+            <div class="sc-name">Normal</div>
+            <div class="sc-desc">Traffic jaringan aman seperti browsing biasa</div>
+          </div>
+          <div class="sc-card dos" onclick="loadPreset('dos', this)">
+            <span class="sc-emoji">🚨</span>
+            <div class="sc-name">DoS</div>
+            <div class="sc-desc">Denial of Service — membanjiri server dengan request</div>
+          </div>
+          <div class="sc-card probe" onclick="loadPreset('probe', this)">
+            <span class="sc-emoji">⚠️</span>
+            <div class="sc-name">Probe</div>
+            <div class="sc-desc">Port scanning — memetakan kelemahan jaringan</div>
+          </div>
+          <div class="sc-card u2r" onclick="loadPreset('u2r', this)">
+            <span class="sc-emoji">💀</span>
+            <div class="sc-name">U2R</div>
+            <div class="sc-desc">User to Root — eskalasi hak akses admin</div>
+          </div>
+        </div>
+
+        <div class="step-label"><span class="step-num">2</span>Sesuaikan Parameter (Opsional)</div>
+        <div class="form-panel" id="formPanel">
+          <div class="form-tabs">
+            <button type="button" class="tab-btn active" onclick="switchTab('basic', this)">🔌 Koneksi Dasar</button>
+            <button type="button" class="tab-btn" onclick="switchTab('traffic', this)">📊 Traffic &amp; Rate</button>
+            <button type="button" class="tab-btn" onclick="switchTab('host', this)">🖥️ Dst Host</button>
+          </div>
+
+          <!-- TAB 1 -->
+          <div class="tab-pane active" id="tab-basic">
+            <div class="quick-info">
+              <div class="qi-title">ℹ️ Panduan</div>
+              <div class="qi-grid">
+                <div class="qi-item">
+                  <div class="qi-val">protocol_type</div>
+                  <div class="qi-label">Protokol jaringan (tcp/udp/icmp)</div>
+                </div>
+                <div class="qi-item">
+                  <div class="qi-val">service</div>
+                  <div class="qi-label">Layanan tujuan (http, ftp, ssh, dll)</div>
+                </div>
+                <div class="qi-item">
+                  <div class="qi-val">flag</div>
+                  <div class="qi-label">SF=normal · S0=gagal · REJ=ditolak</div>
+                </div>
+              </div>
+            </div>
+            <div class="fields-grid">
+              <div class="field">
+                <label>protocol_type</label>
+                <select name="protocol_type" id="f_protocol_type">
+                  {% for opt in protocol_options %}
+                  <option value="{{ opt }}">{{ opt }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="field">
+                <label>service</label>
+                <select name="service" id="f_service">
+                  {% for opt in service_options %}
+                  <option value="{{ opt }}">{{ opt }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="field">
+                <label>flag</label>
+                <select name="flag" id="f_flag">
+                  {% for opt in flag_options %}
+                  <option value="{{ opt }}">{{ opt }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="section-divider">Data Transfer</div>
+              <div class="field"><label>duration (detik)</label><input type="number" name="duration" id="f_duration" value="0" min="0" data-default="0" /></div>
+              <div class="field"><label>src_bytes</label><input type="number" name="src_bytes" id="f_src_bytes" value="0" min="0" data-default="0" /></div>
+              <div class="field"><label>dst_bytes</label><input type="number" name="dst_bytes" id="f_dst_bytes" value="0" min="0" data-default="0" /></div>
+              <div class="section-divider">Status Koneksi</div>
+              <div class="field">
+                <label>logged_in</label>
+                <select name="logged_in" id="f_logged_in">
+                  <option value="1">Ya (1)</option>
+                  <option value="0">Tidak (0)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>num_failed_logins</label>
+                <input type="number" name="num_failed_logins" id="f_num_failed_logins" value="0" min="0" data-default="0" />
+                <span class="field-hint">R2L = 5+ (brute force)</span>
+              </div>
+              <div class="field">
+                <label>hot</label>
+                <input type="number" name="hot" id="f_hot" value="0" min="0" data-default="0" />
+                <span class="field-hint">U2R = tinggi (akses sensitif)</span>
+              </div>
+              <div class="field">
+                <label>root_shell</label>
+                <select name="root_shell" id="f_root_shell">
+                  <option value="0">Tidak (0)</option>
+                  <option value="1">Ya (1) ← U2R</option>
+                </select>
+              </div>
+              <div class="field"><label>num_compromised</label><input type="number" name="num_compromised" id="f_num_compromised" value="0" min="0" data-default="0" /></div>
+              <div class="field">
+                <label>land</label>
+                <select name="land" id="f_land">
+                  <option value="0">Normal (0)</option>
+                  <option value="1">Attack (1)</option>
+                </select>
+              </div>
+              <div class="section-divider">Indikator U2R</div>
+              <div class="field">
+                <label>su_attempted</label>
+                <select name="su_attempted" id="f_su_attempted">
+                  <option value="0">Tidak (0)</option>
+                  <option value="1">Ya (1) ← U2R</option>
+                </select>
+              </div>
+              <div class="field"><label>num_root</label><input type="number" name="num_root" id="f_num_root" value="0" min="0" data-default="0" /></div>
+              <div class="field">
+                <label>is_guest_login</label>
+                <select name="is_guest_login" id="f_is_guest_login">
+                  <option value="0">Tidak (0)</option>
+                  <option value="1">Ya (1)</option>
+                </select>
+              </div>
+              <div class="field"><label>num_file_creations</label><input type="number" name="num_file_creations" id="f_num_file_creations" value="0" min="0" data-default="0" /></div>
+              <div class="field"><label>num_access_files</label><input type="number" name="num_access_files" id="f_num_access_files" value="0" min="0" data-default="0" /></div>
+              <div class="field"><label>num_shells</label><input type="number" name="num_shells" id="f_num_shells" value="0" min="0" data-default="0" /></div>
+            </div>
+          </div>
+
+          <!-- TAB 2 -->
+          <div class="tab-pane" id="tab-traffic">
+            <div class="quick-info">
+              <div class="qi-title">ℹ️ Panduan — Rate bernilai 0.0 sampai 1.0</div>
+              <div class="qi-grid">
+                <div class="qi-item">
+                  <div class="qi-val">serror_rate = 1.0</div>
+                  <div class="qi-label">Semua koneksi gagal (ciri DoS)</div>
+                </div>
+                <div class="qi-item">
+                  <div class="qi-val">rerror_rate = 1.0</div>
+                  <div class="qi-label">Semua koneksi ditolak (ciri Probe)</div>
+                </div>
+                <div class="qi-item">
+                  <div class="qi-val">diff_srv_rate tinggi</div>
+                  <div class="qi-label">Koneksi ke banyak service berbeda</div>
+                </div>
+              </div>
+            </div>
+            <div class="fields-grid">
+              <div class="field"><label>count</label><input type="number" name="count" id="f_count" value="0" min="0" max="511" data-default="0" /><span class="field-hint">Koneksi ke host sama dalam 2 detik</span></div>
+              <div class="field"><label>srv_count</label><input type="number" name="srv_count" id="f_srv_count" value="0" min="0" max="511" data-default="0" /></div>
+              <div class="field"><label>wrong_fragment</label><input type="number" name="wrong_fragment" id="f_wrong_fragment" value="0" min="0" data-default="0" /></div>
+              <div class="section-divider">Error Rate</div>
+              <div class="field"><label>serror_rate (0–1)</label><input type="number" name="serror_rate" id="f_serror_rate" value="0" min="0" max="1" step="0.01" data-default="0" /><span class="field-hint">DoS = 1.0</span></div>
+              <div class="field"><label>rerror_rate (0–1)</label><input type="number" name="rerror_rate" id="f_rerror_rate" value="0" min="0" max="1" step="0.01" data-default="0" /><span class="field-hint">Probe = 1.0</span></div>
+              <div class="field"><label>srv_serror_rate (0–1)</label><input type="number" name="srv_serror_rate" id="f_srv_serror_rate" value="0" min="0" max="1" step="0.01" data-default="0" /></div>
+              <div class="section-divider">Service Rate</div>
+              <div class="field"><label>same_srv_rate (0–1)</label><input type="number" name="same_srv_rate" id="f_same_srv_rate" value="1" min="0" max="1" step="0.01" data-default="1" /><span class="field-hint">Normal = 1.0</span></div>
+              <div class="field"><label>diff_srv_rate (0–1)</label><input type="number" name="diff_srv_rate" id="f_diff_srv_rate" value="0" min="0" max="1" step="0.01" data-default="0" /></div>
+              <div class="field"><label>srv_diff_host_rate (0–1)</label><input type="number" name="srv_diff_host_rate" id="f_srv_diff_host_rate" value="0" min="0" max="1" step="0.01" data-default="0" /></div>
+            </div>
+          </div>
+
+          <!-- TAB 3 -->
+          <div class="tab-pane" id="tab-host">
+            <div class="quick-info">
+              <div class="qi-title">ℹ️ Panduan — Statistik 100 koneksi terakhir ke host tujuan</div>
+              <div class="qi-grid">
+                <div class="qi-item">
+                  <div class="qi-val">count = 255</div>
+                  <div class="qi-label">Banyak koneksi ke host ini (DoS)</div>
+                </div>
+                <div class="qi-item">
+                  <div class="qi-val">same_srv_rate rendah</div>
+                  <div class="qi-label">Koneksi menyebar ke banyak service (Probe)</div>
+                </div>
+                <div class="qi-item">
+                  <div class="qi-val">serror_rate = 1.0</div>
+                  <div class="qi-label">Semua koneksi error (DoS)</div>
+                </div>
+              </div>
+            </div>
+            <div class="fields-grid">
+              <div class="field"><label>dst_host_count (0–255)</label><input type="number" name="dst_host_count" id="f_dst_host_count" value="0" min="0" max="255" data-default="0" /></div>
+              <div class="field"><label>dst_host_srv_count (0–255)</label><input type="number" name="dst_host_srv_count" id="f_dst_host_srv_count" value="0" min="0" max="255" data-default="0" /></div>
+              <div class="field">
+                <label>dst_host_same_srv_rate</label><input type="number" name="dst_host_same_srv_rate" id="f_dst_host_same_srv_rate" value="1" min="0" max="1" step="0.01" data-default="1" /><span class="field-hint">Normal = 1.0</span>
+              </div>
+              <div class="field"><label>dst_host_diff_srv_rate</label><input type="number" name="dst_host_diff_srv_rate" id="f_dst_host_diff_srv_rate" value="0" min="0" max="1" step="0.01" data-default="0" /></div>
+              <div class="field"><label>dst_host_same_src_port_rate</label><input type="number" name="dst_host_same_src_port_rate" id="f_dst_host_same_src_port_rate" value="0" min="0" max="1" step="0.01" data-default="0" /></div>
+              <div class="field"><label>dst_host_srv_diff_host_rate</label><input type="number" name="dst_host_srv_diff_host_rate" id="f_dst_host_srv_diff_host_rate" value="0" min="0" max="1" step="0.01" data-default="0" /></div>
+              <div class="field">
+                <label>dst_host_serror_rate</label><input type="number" name="dst_host_serror_rate" id="f_dst_host_serror_rate" value="0" min="0" max="1" step="0.01" data-default="0" /><span class="field-hint">DoS = 1.0</span>
+              </div>
+              <div class="field"><label>dst_host_srv_serror_rate</label><input type="number" name="dst_host_srv_serror_rate" id="f_dst_host_srv_serror_rate" value="0" min="0" max="1" step="0.01" data-default="0" /></div>
+              <div class="field">
+                <label>dst_host_rerror_rate</label><input type="number" name="dst_host_rerror_rate" id="f_dst_host_rerror_rate" value="0" min="0" max="1" step="0.01" data-default="0" /><span class="field-hint">Probe = 1.0</span>
+              </div>
+              <div class="field"><label>dst_host_srv_rerror_rate</label><input type="number" name="dst_host_srv_rerror_rate" id="f_dst_host_srv_rerror_rate" value="0" min="0" max="1" step="0.01" data-default="0" /></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hidden fields -->
+        <input type="hidden" name="srv_rerror_rate" id="f_srv_rerror_rate" value="0" />
+        <input type="hidden" name="num_outbound_cmds" id="f_num_outbound_cmds" value="0" />
+        <input type="hidden" name="is_host_login" id="f_is_host_login" value="0" />
+        <input type="hidden" name="urgent" id="f_urgent" value="0" />
+
+        <div class="step-label"><span class="step-num">3</span>Jalankan Deteksi</div>
+        <div class="btn-row">
+          <button type="submit" class="btn-detect">🔍 Deteksi Serangan Sekarang</button>
+          <button type="button" class="btn-reset" onclick="resetForm()">↺ Reset Form</button>
+        </div>
+      </form>
+
+      <!-- ── HISTORY ────────────────────────────────────────────────── -->
+      <div class="history-section">
+        <div class="step-label"><span class="step-num">4</span>Riwayat Deteksi Monitoring Real-Time</div>
+        <div class="history-header" style="align-items: center">
+          <span id="historyCount" style="font-family: var(--mono); font-size: 11px; color: var(--muted)"></span>
+          <div class="history-actions">
+            <button class="btn-sm export-csv" onclick="exportCSV()">⬇ Export CSV</button>
+            <button class="btn-sm export-pdf" onclick="exportPDF()">🖨 Export PDF</button>
+            <button class="btn-sm clear-hist" onclick="clearHistory()">🗑 Hapus Semua</button>
+          </div>
+        </div>
+        <div class="history-table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Waktu</th>
+                <th>Prediksi</th>
+                <th>Confidence</th>
+                <th>Protokol</th>
+                <th>Service</th>
+                <th>Flag</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr>
+                <td colspan="8" class="history-empty">Belum ada riwayat. Jalankan Monitor Real-Time terlebih dahulu.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── REALTIME MONITOR ──────────────────────────────────────── -->
+      <div class="rt-section">
+        <div class="step-label" style="margin-top: 28px">
+          <span class="step-num" id="rtDot" style="background: rgba(248, 113, 113, 0.15); border-color: rgba(248, 113, 113, 0.3); color: #f87171">●</span>
+          Monitor Real-Time Jaringan
+          <span class="mode-badge" id="modeBadge">📊 PSUTIL</span>
+        </div>
+        <div class="rt-stats-grid">
+          <div class="rt-stat">
+            <div class="rt-stat-val" id="rs_total" style="color: #94a3b8">0</div>
+            <div class="rt-stat-label">Total</div>
+          </div>
+          <div class="rt-stat">
+            <div class="rt-stat-val" id="rs_normal" style="color: #34d399">0</div>
+            <div class="rt-stat-label">Normal</div>
+          </div>
+          <div class="rt-stat">
+            <div class="rt-stat-val" id="rs_threats" style="color: #f87171">0</div>
+            <div class="rt-stat-label">Threats</div>
+          </div>
+          <div class="rt-stat">
+            <div class="rt-stat-val" id="rs_dos" style="color: #f87171">0</div>
+            <div class="rt-stat-label">DoS</div>
+          </div>
+          <div class="rt-stat">
+            <div class="rt-stat-val" id="rs_probe" style="color: #fbbf24">0</div>
+            <div class="rt-stat-label">Probe</div>
+          </div>
+          <div class="rt-stat">
+            <div class="rt-stat-val" id="rs_u2r" style="color: #f472b6">0</div>
+            <div class="rt-stat-label">U2R</div>
+          </div>
+        </div>
+        <div class="rt-controls">
+          <button id="btnStartPsutil" class="rt-btn start" onclick="startCapture('psutil')">▶ Monitor (psutil)</button>
+          <button id="btnStartScapy" class="rt-btn scapy" onclick="startCapture('scapy')" {% if not scapy_available %}title="Scapy tidak tersedia. Install: pip install scapy dan Npcap" {% endif %}>
+            ⚡ Monitor (Scapy) {% if not scapy_available %}<span style="font-size: 10px; opacity: 0.6"> — perlu install</span>{% endif %}
+          </button>
+          <button class="rt-btn stop" onclick="stopCapture()">⏹ Stop</button>
+          <button class="rt-btn clear" onclick="clearLog()">🗑 Clear</button>
+        </div>
+
+        {% if not scapy_available %}
+        <div style="background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.2); border-radius: 9px; padding: 10px 14px; margin-bottom: 12px; font-size: 12px; color: var(--c-probe)">
+          ⚠️ <strong>Scapy belum terinstall.</strong> Untuk packet capture level: <code style="background: var(--surface3); padding: 2px 6px; border-radius: 4px">pip install scapy</code> + install <strong>Npcap</strong> dari npcap.com +
+          jalankan sebagai Administrator.
+        </div>
+        {% endif %}
+
+        <div id="rtLog" class="rt-log">
+          <div id="rtEmpty" class="rt-empty">Klik <strong>Mulai Monitor</strong> untuk memantau traffic jaringan secara real-time</div>
+        </div>
+        <div class="rt-footer">
+          <span id="rtStatusText">Status: Tidak aktif</span>
+          <span id="rtLastUpdate"></span>
+        </div>
+      </div>
+
+      <!-- ── CHARTS ────────────────────────────────────────────────── -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title">📊 Confusion Matrix — {{ model_name }}</div>
+          <img src="/static/confusion_matrix.png" alt="Confusion Matrix" onclick="openLightbox(this)" />
+          <div class="chart-meta">Akurasi: <strong>{{ accuracy }}%</strong> · Split 80/20 · NSL-KDD</div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">🌲 Top 10 Fitur Paling Berpengaruh</div>
+          <img src="/static/feature_importance.png" alt="Feature Importance" onclick="openLightbox(this)" />
+          <div class="chart-meta">Berdasarkan <strong>XGBoost Importance</strong></div>
+        </div>
+      </div>
+      <div style="margin-top: 16px">
+        <div class="chart-card full">
+          <div class="chart-title">🔬 Perbandingan Performa Semua Model yang Diuji</div>
+          <img src="/static/model_comparison.png" alt="Model Comparison" onclick="openLightbox(this)" style="max-width: 100%; border-radius: 8px; margin-top: 12px" />
+          <div class="chart-meta" style="margin-top: 10px">Model terpilih: <strong>{{ model_name }}</strong></div>
+        </div>
+      </div>
+
+      <!-- ── FOOTER ────────────────────────────────────────────────── -->
+      <div class="footer">
+        <div>Johanes Anugrah Panggabean · 231712100</div>
+        <div>D3 Teknik Informatika · Fakultas Vokasi · Universitas Sumatera Utara · 2026</div>
+      </div>
+    </div>
+
+    <script>
+      window.PRESETS = {{ presets | tojson }};
+      {% if form_data %}
+      document.addEventListener('DOMContentLoaded', function() {
+        restoreFormData({{ form_data | tojson }});
+      });
+      {% endif %}
+    </script>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

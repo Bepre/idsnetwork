@@ -1,0 +1,10 @@
+dist/
+build/
+Dataset/
+model/
+__pycache__/
+*.pyc
+*.log
+Untitled-1.txt
+Untitled-2.txt
+Restarting with watchdog (windowsa.txt
